@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { track } from "@/lib/analytics";
-import { setSessionCookie, validateEmail } from "@/lib/auth";
+import { publicUser, setSessionCookie, validateEmail } from "@/lib/auth";
 import { readDb } from "@/lib/server-db";
 
 const attempts = new Map<string, { count: number; resetAt: number }>();
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
 
-  await setSessionCookie(user.id, remember);
+  await setSessionCookie(user.id, remember, publicUser(user));
   track("user_login", { userId: user.id, email: user.email, remember: Boolean(remember) });
   return NextResponse.json({ ok: true });
 }

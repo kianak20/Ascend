@@ -7,6 +7,9 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const db = await readDb();
   const user = db.users.find((item) => item.id === session.userId);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) {
+    if (session.user) return NextResponse.json({ user: session.user });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   return NextResponse.json({ user: publicUser(user) });
 }

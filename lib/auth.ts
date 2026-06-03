@@ -5,6 +5,19 @@ import type { AuthUser } from "@/lib/types";
 const SESSION_COOKIE = "ascend_session";
 const secret = process.env.AUTH_SECRET ?? "ascend-dev-secret-change-me";
 
+export type SessionUser = {
+  id: string;
+  name: string;
+  email: string;
+  isVerified: boolean;
+};
+
+export type SessionData = {
+  userId: string;
+  expiresAt: number;
+  user?: SessionUser;
+};
+
 export function validateEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
@@ -29,9 +42,9 @@ function sign(value: string) {
   return createHmac("sha256", secret).update(value).digest("base64url");
 }
 
-export function createSessionValue(userId: string, remember: boolean) {
+export function createSessionValue(userId: string, remember: boolean, user?: SessionUser) {
   const expiresAt = Date.now() + (remember ? 1000 * 60 * 60 * 24 * 30 : 1000 * 60 * 60 * 8);
-  const payload = Buffer.from(JSON.stringify({ userId, expiresAt })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ userId, expiresAt, user })).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
 
@@ -46,7 +59,7 @@ export function readSessionValue(value?: string) {
   if (actualBuffer.length !== expectedBuffer.length || !timingSafeEqual(actualBuffer, expectedBuffer)) return null;
 
   try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { userId: string; expiresAt: number };
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as SessionData;
     if (data.expiresAt < Date.now()) return null;
     return data;
   } catch {
@@ -59,9 +72,9 @@ export async function getSession() {
   return readSessionValue(cookieStore.get(SESSION_COOKIE)?.value);
 }
 
-export async function setSessionCookie(userId: string, remember: boolean) {
+export async function setSessionCookie(userId: string, remember: boolean, user?: SessionUser) {
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, createSessionValue(userId, remember), {
+  cookieStore.set(SESSION_COOKIE, createSessionValue(userId, remember, user), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -75,7 +88,7 @@ export async function clearSessionCookie() {
   cookieStore.delete(SESSION_COOKIE);
 }
 
-export function publicUser(user: AuthUser) {
+export function publicUser(user: AuthUser): SessionUser {
   return {
     id: user.id,
     name: user.name,

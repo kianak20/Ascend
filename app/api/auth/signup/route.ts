@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { track } from "@/lib/analytics";
 import { createProfile, defaultState } from "@/lib/store";
-import { createToken, setSessionCookie, validateEmail, validatePassword } from "@/lib/auth";
+import { createToken, publicUser, setSessionCookie, validateEmail, validatePassword } from "@/lib/auth";
 import { addUserToGroup } from "@/lib/group-service";
 import { readDb, writeDb } from "@/lib/server-db";
 import { uid } from "@/lib/utils";
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   }
 
   await writeDb(db);
-  await setSessionCookie(id, true);
+  await setSessionCookie(id, true, publicUser(user));
 
   console.log(`Ascend verification link: http://localhost:3000/api/auth/verify?token=${verificationToken}`);
   track("user_signup", { userId: id, email: normalizedEmail });
