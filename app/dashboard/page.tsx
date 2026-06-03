@@ -76,33 +76,33 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function hydrate() {
-      if (!(await hasValidSession())) {
-        router.push("/login");
-        return;
-      }
-      const local = loadState();
-      let loaded = local;
-
       try {
+        if (!(await hasValidSession())) {
+          router.replace("/login");
+          return;
+        }
+        const local = loadState();
+        let loaded = local;
+
         const remote = await loadStateFromDatabase();
         if (remote?.user) loaded = remote;
+
+        if (!loaded.user) {
+          router.replace("/login");
+          return;
+        }
+
+        if (!loaded.user.onboardingComplete) {
+          router.replace("/onboarding");
+          return;
+        }
+
+        setState(loaded);
+        setHydrated(true);
+        document.documentElement.classList.toggle("dark", loaded.user.darkMode);
       } catch {
-        loaded = local;
+        router.replace("/login");
       }
-
-      if (!loaded.user) {
-        router.push("/login");
-        return;
-      }
-
-      if (!loaded.user.onboardingComplete) {
-        router.push("/onboarding");
-        return;
-      }
-
-      setState(loaded);
-      setHydrated(true);
-      document.documentElement.classList.toggle("dark", loaded.user.darkMode);
     }
 
     hydrate();

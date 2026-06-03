@@ -106,9 +106,13 @@ export function clearState() {
 }
 
 export async function loadStateFromDatabase(): Promise<AppState | null> {
-  const response = await fetch("/api/state", { cache: "no-store" });
-  if (!response.ok) return null;
-  return (await response.json()) as AppState;
+  try {
+    const response = await fetchWithTimeout("/api/state", { cache: "no-store" });
+    if (!response.ok) return null;
+    return (await response.json()) as AppState;
+  } catch {
+    return null;
+  }
 }
 
 export async function syncStateToDatabase(state: AppState): Promise<void> {
@@ -121,8 +125,26 @@ export async function syncStateToDatabase(state: AppState): Promise<void> {
 }
 
 export async function hasValidSession(): Promise<boolean> {
-  const response = await fetch("/api/auth/me", { cache: "no-store" });
-  return response.ok;
+  try {
+    const response = await fetchWithTimeout("/api/auth/me", { cache: "no-store" });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(input, {
+      ...init,
+      signal: controller.signal
+    });
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
 export function createProfile(
