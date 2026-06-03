@@ -3,17 +3,19 @@ import path from "path";
 import { defaultState } from "@/lib/store";
 import type { AppState, Database } from "@/lib/types";
 
-const dbPath = path.join(process.cwd(), "data", "ascend-db.json");
+const dbPath = process.env.VERCEL ? path.join("/tmp", "ascend-db.json") : path.join(process.cwd(), "data", "ascend-db.json");
 
-const emptyDb: Database = {
-  users: [],
-  states: {},
-  groups: [],
-  groupMembers: [],
-  groupInvites: [],
-  likes: [],
-  notifications: []
-};
+function createEmptyDb(): Database {
+  return {
+    users: [],
+    states: {},
+    groups: [],
+    groupMembers: [],
+    groupInvites: [],
+    likes: [],
+    notifications: []
+  };
+}
 
 export async function readDb(): Promise<Database> {
   try {
@@ -32,9 +34,9 @@ export async function readDb(): Promise<Database> {
       };
     }
 
-    return emptyDb;
+    return createEmptyDb();
   } catch {
-    return emptyDb;
+    return createEmptyDb();
   }
 }
 
